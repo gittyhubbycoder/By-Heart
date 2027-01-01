@@ -372,7 +372,92 @@ function Recall({ card, settings, done, onGraded }: Props) {
   );
 }
 
+/* ---------- Mode 5: First word hint ---------- */
+
+function FirstWord({ card, done, onGraded }: Props) {
+  const { quote, poem } = card;
+  const [value, setValue] = useState("");
+  const first = words(quote.text)[0] ?? "";
+
+  const grade = (v: string) => {
+    if (done) return;
+    const correct = sameText(quote.text, v);
+    onGraded({
+      results: [{ id: quote.id, correct }],
+      reviews: [{ kind: "quote", expected: quote.text, typed: v }],
+      retypes: correct ? [] : [quoteRetype(quote.text)],
+    });
+  };
+  const submit = () => value.trim() && grade(value);
+
+  return (
+    <div className="space-y-8">
+      <Title poem={poem} prompt="The first word is given — write the whole quote" />
+      <blockquote className={quoteCls}>{first} …</blockquote>
+      {!done && (
+        <form onSubmit={prevent(submit)} className="space-y-4">
+          <textarea
+            autoFocus
+            rows={4}
+            aria-label="The quote"
+            className={inputCls}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onKeyDown={onEnter(submit)}
+            {...plainTyping}
+          />
+          <Actions onGiveUp={() => grade("")} disabled={!value.trim()} />
+        </form>
+      )}
+    </div>
+  );
+}
+
+/* ---------- Mode 6: First letter hint ---------- */
+
+function FirstLetter({ card, done, onGraded }: Props) {
+  const { quote, poem } = card;
+  const [value, setValue] = useState("");
+  // Skip any leading punctuation so the hint is always a real letter.
+  const letter = quote.text.match(/[\p{L}\p{N}]/u)?.[0] ?? "";
+
+  const grade = (v: string) => {
+    if (done) return;
+    const correct = sameText(quote.text, v);
+    onGraded({
+      results: [{ id: quote.id, correct }],
+      reviews: [{ kind: "quote", expected: quote.text, typed: v }],
+      retypes: correct ? [] : [quoteRetype(quote.text)],
+    });
+  };
+  const submit = () => value.trim() && grade(value);
+
+  return (
+    <div className="space-y-8">
+      <Title poem={poem} prompt="The first letter is given — write the whole quote" />
+      <blockquote className={quoteCls}>{letter} …</blockquote>
+      {!done && (
+        <form onSubmit={prevent(submit)} className="space-y-4">
+          <textarea
+            autoFocus
+            rows={4}
+            aria-label="The quote"
+            className={inputCls}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onKeyDown={onEnter(submit)}
+            {...plainTyping}
+          />
+          <Actions onGiveUp={() => grade("")} disabled={!value.trim()} />
+        </form>
+      )}
+    </div>
+  );
+}
+
 export function Question(props: Props) {
-  const Component = { match: Match, cloze: Cloze, half: Half, recall: Recall }[props.card.mode];
+  const Component = { match: Match, cloze: Cloze, half: Half, recall: Recall, firstword: FirstWord, letter: FirstLetter }[
+    props.card.mode
+  ];
   return <Component {...props} />;
 }

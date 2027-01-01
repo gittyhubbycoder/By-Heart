@@ -7,6 +7,8 @@ const MODES: { id: Mode; label: string }[] = [
   { id: "cloze", label: "Fill the Blank" },
   { id: "half", label: "First / Second Half" },
   { id: "recall", label: "Rapid Recall" },
+  { id: "firstword", label: "First Word" },
+  { id: "letter", label: "First Letter" },
   { id: "mix", label: "Smart Mix" },
 ];
 
