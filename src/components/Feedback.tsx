@@ -82,11 +82,11 @@ export function ReviewBlock({ review }: { review: Review }) {
         </div>
       ) : (
         <div className="grid gap-px overflow-hidden rounded-md border border-neutral-300 bg-neutral-300 sm:grid-cols-2 dark:border-neutral-700 dark:bg-neutral-700">
-          <div className="bg-white p-4 dark:bg-neutral-950">
+          <div className="bg-neutral-50 p-4 dark:bg-neutral-950">
             <div className={`${labelCls} mb-2`}>Your answer</div>
             <Marked expected={review.expected} typed={review.typed} />
           </div>
-          <div className="bg-white p-4 dark:bg-neutral-950">
+          <div className="bg-neutral-50 p-4 dark:bg-neutral-950">
             <div className={`${labelCls} mb-2`}>Correct quote</div>
             <Exact expected={review.expected} typed={review.typed} />
           </div>
