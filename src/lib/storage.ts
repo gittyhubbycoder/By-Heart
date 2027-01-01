@@ -1,6 +1,6 @@
 import { emptyProgress, type Progress } from "./srs";
 
-export type Mode = "match" | "cloze" | "half" | "recall" | "mix";
+export type Mode = "match" | "cloze" | "half" | "recall" | "firstword" | "letter" | "mix";
 
 export interface Settings {
   mode: Mode;

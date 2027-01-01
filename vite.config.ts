@@ -16,4 +16,9 @@ export default defineConfig({
       "@": path.resolve(__dirname, "src"),
     },
   },
+  server: {
+    host: "0.0.0.0",
+    // Allow the Arena preview host, e.g. https://5173-<sandbox>.e2b.app
+    allowedHosts: [".e2b.app"],
+  },
 });

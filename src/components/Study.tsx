@@ -15,6 +15,8 @@ const LABELS: Record<QuestionMode, string> = {
   cloze: "Fill the Blank",
   half: "First / Second Half",
   recall: "Rapid Recall",
+  firstword: "First Word",
+  letter: "First Letter",
 };
 
 interface Props {
