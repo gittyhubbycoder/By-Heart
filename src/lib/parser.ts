@@ -2,6 +2,8 @@ export interface Quote {
   id: string;
   poemId: string;
   text: string;
+  /** Explanation cue, when the source (e.g. a CSV) provides one. */
+  cue?: string;
 }
 
 export interface Poem {

@@ -1,4 +1,3 @@
-import type { Poem } from "../lib/parser";
 import type { Mode, Settings } from "../lib/storage";
 import { ghostBtn, labelCls } from "./ui";
 
@@ -9,6 +8,7 @@ const MODES: { id: Mode; label: string }[] = [
   { id: "recall", label: "Rapid Recall" },
   { id: "firstword", label: "First Word" },
   { id: "letter", label: "First Letter" },
+  { id: "explanation", label: "Explanation Cue" },
   { id: "runthrough", label: "Run Through" },
   { id: "mix", label: "Smart Mix" },
 ];
@@ -29,11 +29,11 @@ function Segmented<T extends string>(props: {
             type="button"
             aria-pressed={props.value === o.id}
             onClick={() => props.onChange(o.id)}
-            className={`${ghostBtn} ${
-              props.value === o.id
-                ? "!border-neutral-950 bg-neutral-950 text-white dark:!border-neutral-50 dark:bg-neutral-50 dark:text-neutral-950"
-                : ""
-            }`}
+              className={`${ghostBtn} ${
+                props.value === o.id
+                  ? "!border-neutral-950 bg-neutral-950 text-neutral-50 dark:!border-neutral-50 dark:bg-neutral-50 dark:text-neutral-950"
+                  : ""
+              }`}
           >
             {o.label}
           </button>
@@ -100,50 +100,41 @@ export function ModeSettings({ settings, onChange }: { settings: Settings; onCha
           onChange={(recallScope) => set({ recallScope })}
         />
       )}
-    </div>
-  );
-}
 
-export function PoemFilter(props: { poems: Poem[]; excluded: string[]; onChange: (ids: string[]) => void }) {
-  const off = new Set(props.excluded);
-  const selected = props.poems.filter((p) => !off.has(p.id)).length;
-  const toggle = (id: string) =>
-    props.onChange(off.has(id) ? props.excluded.filter((x) => x !== id) : [...props.excluded, id]);
+      {(uses("firstword") || uses("explanation") || uses("runthrough")) && (
+        <label className="block max-w-sm">
+          <span className={labelCls}>
+            Cue: show {settings.cueWords} leading word{settings.cueWords === 1 ? "" : "s"}
+          </span>
+          <input
+            type="range"
+            min={1}
+            max={5}
+            step={1}
+            value={settings.cueWords}
+            onChange={(e) => set({ cueWords: Number(e.target.value) })}
+            className="mt-2 w-full accent-neutral-900 dark:accent-neutral-100"
+          />
+        </label>
+      )}
 
-  return (
-    <div>
-      <div className="mb-2 flex items-center justify-between gap-3">
-        <span className={labelCls}>
-          Poems to study: {selected} of {props.poems.length}
-        </span>
-        <span className="flex gap-1.5">
-          <button type="button" className={ghostBtn} onClick={() => props.onChange([])}>
-            All
-          </button>
-          <button type="button" className={ghostBtn} onClick={() => props.onChange(props.poems.map((p) => p.id))}>
-            None
-          </button>
-        </span>
-      </div>
-      <ul className="grid max-h-64 gap-x-4 overflow-y-auto sm:grid-cols-2">
-        {props.poems.map((p) => (
-          <li key={p.id}>
-            <label className="flex cursor-pointer items-start gap-2.5 border-b border-neutral-200 py-2 dark:border-neutral-800">
-              <input
-                type="checkbox"
-                className="mt-1.5 size-4 shrink-0 accent-neutral-900 dark:accent-neutral-100"
-                checked={!off.has(p.id)}
-                onChange={() => toggle(p.id)}
-              />
-              <span className="min-w-0 flex-1">
-                <span className="block font-serif text-lg leading-tight">{p.title}</span>
-                <span className="block font-mono text-[11px] text-neutral-500">{p.poet || "Unknown poet"}</span>
-              </span>
-              <span className="font-mono text-xs text-neutral-500">{p.quotes.length}</span>
-            </label>
-          </li>
-        ))}
-      </ul>
+      {(uses("cloze") ||
+        uses("half") ||
+        uses("recall") ||
+        uses("firstword") ||
+        uses("letter") ||
+        uses("explanation") ||
+        uses("runthrough")) && (
+        <label className="flex items-center gap-2 py-2 font-mono text-xs">
+          <input
+            type="checkbox"
+            className="size-4 accent-neutral-900 dark:accent-neutral-100"
+            checked={settings.showPoemName}
+            onChange={(e) => set({ showPoemName: e.target.checked })}
+          />
+          Show the poem name
+        </label>
+      )}
     </div>
   );
 }

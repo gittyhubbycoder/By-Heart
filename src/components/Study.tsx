@@ -4,9 +4,10 @@ import type { Poem } from "../lib/parser";
 import { sameText, words } from "../lib/grading";
 import { applyResults, MAX_LEVEL, pickNext, type Progress } from "../lib/srs";
 import type { Settings } from "../lib/storage";
-import { ModeSettings, PoemFilter } from "./Controls";
+import { ModeSettings } from "./Controls";
 import { RetypeGate, ReviewBlock } from "./Feedback";
 import { Question } from "./Questions";
+import { QuoteSelector } from "./QuoteSelector";
 import type { Card, Outcome, QuestionMode } from "./types";
 import { ghostBtn, labelCls, primaryBtn } from "./ui";
 
@@ -17,6 +18,7 @@ const LABELS: Record<QuestionMode, string> = {
   recall: "Rapid Recall",
   firstword: "First Word",
   letter: "First Letter",
+  explanation: "Explanation Cue",
   runthrough: "Run Through",
 };
 
@@ -25,12 +27,12 @@ const MIX_MODES = (Object.keys(LABELS) as QuestionMode[]).filter((m) => m !== "r
 
 interface Props {
   poems: Poem[];
-  excluded: string[];
+  selected: string[];
   settings: Settings;
   progress: Progress;
   onProgress: (p: Progress) => void;
   onSettings: (s: Settings) => void;
-  onExcluded: (ids: string[]) => void;
+  onSelected: (ids: string[]) => void;
   onExit: () => void;
 }
 
@@ -43,17 +45,19 @@ function shuffle<T>(a: T[]): T[] {
   return out;
 }
 
-const deckOf = (poems: Poem[], excluded: string[]) =>
-  poems.filter((p) => !excluded.includes(p.id)).flatMap((p) => p.quotes.map((quote) => ({ poem: p, quote })));
+const deckOf = (poems: Poem[], selected: string[]) => {
+  const want = new Set(selected);
+  return poems.flatMap((p) => p.quotes.filter((q) => want.has(q.id)).map((quote) => ({ poem: p, quote })));
+};
 
 let nextKey = 0;
 
 function makeCard(
-  props: Pick<Props, "poems" | "excluded" | "settings" | "progress">,
+  props: Pick<Props, "poems" | "selected" | "settings" | "progress">,
   opts: { keepId?: string; lastId?: string; lastMode?: QuestionMode; forcedId?: string },
 ): Card | null {
-  const { poems, excluded, settings, progress } = props;
-  const deck = deckOf(poems, excluded);
+  const { poems, selected, settings, progress } = props;
+  const deck = deckOf(poems, selected);
   const ids = deck.map((d) => d.quote.id);
   const id =
     (opts.forcedId && ids.includes(opts.forcedId) ? opts.forcedId : null) ??
@@ -91,8 +95,8 @@ function makeCard(
 }
 
 export function Study(props: Props) {
-  const { poems, excluded, settings, progress } = props;
-  const deck = useMemo(() => deckOf(poems, excluded), [poems, excluded]);
+  const { poems, selected, settings, progress } = props;
+  const deck = useMemo(() => deckOf(poems, selected), [poems, selected]);
   const deckKey = deck.map((d) => d.quote.id).join("");
   const isRun = settings.mode === "runthrough";
 
@@ -119,7 +123,7 @@ export function Study(props: Props) {
   const canAdvance = !!outcome && (cleared || outcome.retypes.length === 0);
 
   // Apply changed options straight away, but never let them skip a pending correction.
-  const signature = JSON.stringify([settings, excluded]);
+  const signature = JSON.stringify([settings, selected]);
   const applied = useRef(signature);
   useEffect(() => {
     if (outcome || applied.current === signature || isRun) return;
@@ -212,7 +216,7 @@ export function Study(props: Props) {
         {showOptions && (
           <OptionsPanel {...props} outcome={outcome} />
         )}
-        <p className="py-16 text-center font-serif text-2xl">Tick at least one poem under “Mode & poems”.</p>
+        <p className="py-16 text-center font-serif text-2xl">Select at least one quote under “Mode & poems”.</p>
       </div>
     );
   }
@@ -232,13 +236,7 @@ export function Study(props: Props) {
   return (
     <div className="space-y-6">
       <TopBar showOptions={showOptions} setShowOptions={setShowOptions} onExit={props.onExit} />
-      {showOptions && (
-        <div className="space-y-6 rounded-lg border border-neutral-300 p-4 dark:border-neutral-700">
-          <ModeSettings settings={settings} onChange={props.onSettings} />
-          <PoemFilter poems={poems} excluded={excluded} onChange={props.onExcluded} />
-          {outcome && <p className={labelCls}>Changes apply from the next card.</p>}
-        </div>
-      )}
+      {showOptions && <OptionsPanel {...props} outcome={outcome} />}
 
       <main key={card.key} className="space-y-8 pt-4">
         <div className={`${labelCls} flex justify-between`}>
@@ -319,19 +317,19 @@ function TopBar({
 
 function OptionsPanel(props: {
   poems: Poem[];
-  excluded: string[];
+  selected: string[];
   settings: Settings;
   progress: Progress;
   onProgress: (p: Progress) => void;
   onSettings: (s: Settings) => void;
-  onExcluded: (ids: string[]) => void;
+  onSelected: (ids: string[]) => void;
   onExit: () => void;
   outcome: Outcome | null;
 }) {
   return (
     <div className="space-y-6 rounded-lg border border-neutral-300 p-4 dark:border-neutral-700">
       <ModeSettings settings={props.settings} onChange={props.onSettings} />
-      <PoemFilter poems={props.poems} excluded={props.excluded} onChange={props.onExcluded} />
+      <QuoteSelector poems={props.poems} selected={props.selected} onChange={props.onSelected} compact />
       {props.outcome && <p className={labelCls}>Changes apply from the next card.</p>}
     </div>
   );

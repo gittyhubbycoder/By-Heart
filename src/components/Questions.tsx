@@ -31,6 +31,16 @@ function Title({ poem, prompt }: { poem: Poem; prompt: string }) {
   );
 }
 
+/** The poem-name hint, hidden when the session is set up not to show it. */
+function Hint({ poem, prompt, show }: { poem: Poem; prompt: string; show: boolean }) {
+  return show ? <Title poem={poem} prompt={prompt} /> : null;
+}
+
+/** The first `n` words of a quote, used as a cue. */
+function cueOf(text: string, n: number): string {
+  return words(text).slice(0, Math.max(1, n)).join(" ");
+}
+
 function Actions({ onGiveUp, disabled, children }: { onGiveUp: () => void; disabled: boolean; children?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -166,7 +176,7 @@ function Match({ card, poems, settings, done, onGraded }: Props) {
 
 /* ---------- Mode 2: Fill in the blank ---------- */
 
-function Cloze({ card, done, onGraded }: Props) {
+function Cloze({ card, settings, done, onGraded }: Props) {
   const { quote, poem, blanks } = card;
   const [values, setValues] = useState<Record<number, string>>({});
   const refs = useRef<(HTMLInputElement | null)[]>([]);
@@ -187,7 +197,7 @@ function Cloze({ card, done, onGraded }: Props) {
 
   return (
     <div className="space-y-8">
-      <Title poem={poem} prompt="Fill in the missing words" />
+      <Hint poem={poem} prompt="Fill in the missing words" show={settings.showPoemName} />
       {!done && (
         <form onSubmit={prevent(() => filled && grade(values))} className="space-y-8">
           <div className={quoteCls}>
@@ -239,7 +249,7 @@ export function splitOpening(text: string) {
   return { opening: join(segs.slice(0, cut)), rest: join(segs.slice(cut)) };
 }
 
-function Half({ card, done, onGraded }: Props) {
+function Half({ card, settings, done, onGraded }: Props) {
   const { quote, poem } = card;
   const [value, setValue] = useState("");
   const { opening, rest } = splitOpening(quote.text);
@@ -260,7 +270,7 @@ function Half({ card, done, onGraded }: Props) {
 
   return (
     <div className="space-y-8">
-      <Title poem={poem} prompt="Complete the quote" />
+      <Hint poem={poem} prompt="Complete the quote" show={settings.showPoemName} />
       <blockquote className={quoteCls}>{opening} …</blockquote>
       {!done && (
         <form onSubmit={prevent(submit)} className="space-y-4">
@@ -345,7 +355,7 @@ function Recall({ card, settings, done, onGraded }: Props) {
 
   return (
     <div className="space-y-8">
-      <Title poem={poem} prompt={all ? `Write all ${count} quotes, in any order` : "Write one quote from memory"} />
+      <Hint poem={poem} prompt={all ? `Write all ${count} quotes, in any order` : "Write one quote from memory"} show={settings.showPoemName} />
       {!done && (
         <form onSubmit={prevent(submit)} className="space-y-4">
           {values.map((v, i) => (
@@ -374,10 +384,10 @@ function Recall({ card, settings, done, onGraded }: Props) {
 
 /* ---------- Mode 5: First word hint ---------- */
 
-function FirstWord({ card, done, onGraded }: Props) {
+function FirstWord({ card, settings, done, onGraded }: Props) {
   const { quote, poem } = card;
   const [value, setValue] = useState("");
-  const first = words(quote.text)[0] ?? "";
+  const cue = cueOf(quote.text, settings.cueWords);
 
   const grade = (v: string) => {
     if (done) return;
@@ -392,8 +402,8 @@ function FirstWord({ card, done, onGraded }: Props) {
 
   return (
     <div className="space-y-8">
-      <Title poem={poem} prompt="The first word is given — write the whole quote" />
-      <blockquote className={quoteCls}>{first} …</blockquote>
+      <Hint poem={poem} prompt="The first word is given — write the whole quote" show={settings.showPoemName} />
+      <blockquote className={quoteCls}>{cue} …</blockquote>
       {!done && (
         <form onSubmit={prevent(submit)} className="space-y-4">
           <textarea
@@ -415,7 +425,7 @@ function FirstWord({ card, done, onGraded }: Props) {
 
 /* ---------- Mode 6: First letter hint ---------- */
 
-function FirstLetter({ card, done, onGraded }: Props) {
+function FirstLetter({ card, settings, done, onGraded }: Props) {
   const { quote, poem } = card;
   const [value, setValue] = useState("");
   // Skip any leading punctuation so the hint is always a real letter.
@@ -434,7 +444,7 @@ function FirstLetter({ card, done, onGraded }: Props) {
 
   return (
     <div className="space-y-8">
-      <Title poem={poem} prompt="The first letter is given — write the whole quote" />
+      <Hint poem={poem} prompt="The first letter is given — write the whole quote" show={settings.showPoemName} />
       <blockquote className={quoteCls}>{letter} …</blockquote>
       {!done && (
         <form onSubmit={prevent(submit)} className="space-y-4">
@@ -457,10 +467,10 @@ function FirstLetter({ card, done, onGraded }: Props) {
 
 /* ---------- Mode 7: Run Through ---------- */
 
-function RunThrough({ card, done, onGraded }: Props) {
+function RunThrough({ card, settings, done, onGraded }: Props) {
   const { quote, poem } = card;
   const [value, setValue] = useState("");
-  const first = words(quote.text)[0] ?? "";
+  const cue = cueOf(quote.text, settings.cueWords);
 
   const grade = (v: string) => {
     if (done) return;
@@ -476,8 +486,55 @@ function RunThrough({ card, done, onGraded }: Props) {
 
   return (
     <div className="space-y-8">
-      <Title poem={poem} prompt="First word is given — write the whole quote, then continue" />
-      <blockquote className={quoteCls}>{first} …</blockquote>
+      <Hint poem={poem} prompt="First word is given — write the whole quote, then continue" show={settings.showPoemName} />
+      <blockquote className={quoteCls}>{cue} …</blockquote>
+      {!done && (
+        <form onSubmit={prevent(submit)} className="space-y-4">
+          <textarea
+            autoFocus
+            rows={4}
+            aria-label="The quote"
+            className={inputCls}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onKeyDown={onEnter(submit)}
+            {...plainTyping}
+          />
+          <Actions onGiveUp={() => grade("")} disabled={!value.trim()} />
+        </form>
+      )}
+    </div>
+  );
+}
+
+/* ---------- Mode 8: Explanation cue ---------- */
+
+function ExplanationCue({ card, settings, done, onGraded }: Props) {
+  const { quote, poem } = card;
+  const [value, setValue] = useState("");
+  // The explanation is the cue; fall back to the first word when none was given.
+  const cue = quote.cue?.trim() || cueOf(quote.text, settings.cueWords);
+  const isExplanation = !!quote.cue?.trim();
+
+  const grade = (v: string) => {
+    if (done) return;
+    const correct = nearlySame(quote.text, v);
+    onGraded({
+      results: [{ id: quote.id, correct }],
+      reviews: [{ kind: "quote", expected: quote.text, typed: v }],
+      retypes: correct ? [] : [quoteRetype(quote.text)],
+    });
+  };
+  const submit = () => value.trim() && grade(value);
+
+  return (
+    <div className="space-y-8">
+      <Hint
+        poem={poem}
+        prompt={isExplanation ? "The explanation is given — write the whole quote" : "The first word is given — write the whole quote"}
+        show={settings.showPoemName}
+      />
+      <blockquote className={quoteCls}>{cue}</blockquote>
       {!done && (
         <form onSubmit={prevent(submit)} className="space-y-4">
           <textarea
@@ -505,6 +562,7 @@ export function Question(props: Props) {
     recall: Recall,
     firstword: FirstWord,
     letter: FirstLetter,
+    explanation: ExplanationCue,
     runthrough: RunThrough,
   }[props.card.mode];
   return <Component {...props} />;
