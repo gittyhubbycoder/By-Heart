@@ -117,6 +117,19 @@ export function wordDistance(a: string, b: string): number {
  */
 export const nearlySame = (a: string, b: string, max = 1) => wordDistance(a, b) <= max;
 
+/**
+ * Leading-words cue, extended word by word until no other text in `others`
+ * shares it — so quotes that start with the same word stay distinguishable.
+ */
+export function disambiguatedCue(text: string, others: string[], cueWords: number): string {
+  const leading = (t: string, k: number) => words(t).slice(0, k).join(" ");
+  let n = Math.max(1, cueWords);
+  while (n < words(text).length && others.some((o) => leading(o, n) === leading(text, n))) {
+    n++;
+  }
+  return leading(text, n);
+}
+
 /** Full name or surname is accepted. */
 export function poetMatches(poet: string, typed: string): boolean {
   if (sameText(poet, typed)) return true;

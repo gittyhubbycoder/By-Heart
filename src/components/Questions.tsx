@@ -36,11 +36,6 @@ function Hint({ poem, prompt, show }: { poem: Poem; prompt: string; show: boolea
   return show ? <Title poem={poem} prompt={prompt} /> : null;
 }
 
-/** The first `n` words of a quote, used as a cue. */
-function cueOf(text: string, n: number): string {
-  return words(text).slice(0, Math.max(1, n)).join(" ");
-}
-
 function Actions({ onGiveUp, disabled, children }: { onGiveUp: () => void; disabled: boolean; children?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -387,7 +382,7 @@ function Recall({ card, settings, done, onGraded }: Props) {
 function FirstWord({ card, settings, done, onGraded }: Props) {
   const { quote, poem } = card;
   const [value, setValue] = useState("");
-  const cue = cueOf(quote.text, settings.cueWords);
+  const cue = card.cue;
 
   const grade = (v: string) => {
     if (done) return;
@@ -470,7 +465,7 @@ function FirstLetter({ card, settings, done, onGraded }: Props) {
 function RunThrough({ card, settings, done, onGraded }: Props) {
   const { quote, poem } = card;
   const [value, setValue] = useState("");
-  const cue = cueOf(quote.text, settings.cueWords);
+  const cue = card.cue;
 
   const grade = (v: string) => {
     if (done) return;
@@ -512,8 +507,8 @@ function RunThrough({ card, settings, done, onGraded }: Props) {
 function ExplanationCue({ card, settings, done, onGraded }: Props) {
   const { quote, poem } = card;
   const [value, setValue] = useState("");
-  // The explanation is the cue; fall back to the first word when none was given.
-  const cue = quote.cue?.trim() || cueOf(quote.text, settings.cueWords);
+  // The explanation is the cue; fall back to the word cue when none is given.
+  const cue = quote.cue?.trim() || card.cue;
   const isExplanation = !!quote.cue?.trim();
 
   const grade = (v: string) => {
