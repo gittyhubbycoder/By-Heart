@@ -9,6 +9,7 @@ const MODES: { id: Mode; label: string }[] = [
   { id: "recall", label: "Rapid Recall" },
   { id: "firstword", label: "First Word" },
   { id: "letter", label: "First Letter" },
+  { id: "runthrough", label: "Run Through" },
   { id: "mix", label: "Smart Mix" },
 ];
 

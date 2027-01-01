@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { CornerDownLeft } from "lucide-react";
 import type { Poem } from "../lib/parser";
-import { diffWords, poetMatches, sameText, segments, words } from "../lib/grading";
+import { diffWords, nearlySame, poetMatches, sameText, segments, words } from "../lib/grading";
 import type { Settings } from "../lib/storage";
 import type { Card, Outcome, RetypeItem, Review } from "./types";
 import { ghostBtn, inputCls, labelCls, plainTyping, primaryBtn } from "./ui";
@@ -177,7 +177,7 @@ function Cloze({ card, done, onGraded }: Props) {
     const typed = segments(quote.text)
       .map((s) => (blanks.includes(s.word) ? ` ${v[s.word] ?? ""} ` : s.text))
       .join("");
-    const correct = diffWords(quote.text, typed).correct;
+    const correct = nearlySame(quote.text, typed);
     onGraded({
       results: [{ id: quote.id, correct }],
       reviews: [{ kind: "quote", expected: quote.text, typed }],
@@ -249,7 +249,7 @@ function Half({ card, done, onGraded }: Props) {
     // Typing the whole quote, opening included, is also accepted.
     const whole = sameText(quote.text, v);
     const typed = whole ? v : `${opening} ${v}`;
-    const correct = whole || sameText(rest, v);
+    const correct = whole || nearlySame(rest, v);
     onGraded({
       results: [{ id: quote.id, correct }],
       reviews: [{ kind: "quote", expected: quote.text, typed: correct ? quote.text : typed }],
@@ -297,7 +297,7 @@ function Recall({ card, settings, done, onGraded }: Props) {
       .map((q) => ({ q, d: diffWords(q.text, v) }))
       .sort((a, b) => b.d.similarity - a.d.similarity || Number(b.q.id === quote.id) - Number(a.q.id === quote.id))[0];
     const target = best.d.similarity >= 0.3 ? best.q : quote;
-    const correct = sameText(target.text, v);
+    const correct = nearlySame(target.text, v);
     const other = target.id !== quote.id;
     onGraded({
       results: [{ id: target.id, correct }],
@@ -322,7 +322,7 @@ function Recall({ card, settings, done, onGraded }: Props) {
     }
     const graded = poem.quotes.map((q, qi) => {
       const typed = answers[match.get(qi)!] ?? "";
-      return { q, typed, correct: sameText(q.text, typed) };
+      return { q, typed, correct: nearlySame(q.text, typed) };
     });
     onGraded({
       results: graded.map((g) => ({ id: g.q.id, correct: g.correct })),
@@ -381,7 +381,7 @@ function FirstWord({ card, done, onGraded }: Props) {
 
   const grade = (v: string) => {
     if (done) return;
-    const correct = sameText(quote.text, v);
+    const correct = nearlySame(quote.text, v);
     onGraded({
       results: [{ id: quote.id, correct }],
       reviews: [{ kind: "quote", expected: quote.text, typed: v }],
@@ -423,7 +423,7 @@ function FirstLetter({ card, done, onGraded }: Props) {
 
   const grade = (v: string) => {
     if (done) return;
-    const correct = sameText(quote.text, v);
+    const correct = nearlySame(quote.text, v);
     onGraded({
       results: [{ id: quote.id, correct }],
       reviews: [{ kind: "quote", expected: quote.text, typed: v }],
@@ -455,9 +455,57 @@ function FirstLetter({ card, done, onGraded }: Props) {
   );
 }
 
+/* ---------- Mode 7: Run Through ---------- */
+
+function RunThrough({ card, done, onGraded }: Props) {
+  const { quote, poem } = card;
+  const [value, setValue] = useState("");
+  const first = words(quote.text)[0] ?? "";
+
+  const grade = (v: string) => {
+    if (done) return;
+    const correct = nearlySame(quote.text, v);
+    onGraded({
+      results: [{ id: quote.id, correct }],
+      reviews: [{ kind: "quote", expected: quote.text, typed: v }],
+      // Run Through never blocks: right or wrong, it moves to the next quote.
+      retypes: [],
+    });
+  };
+  const submit = () => value.trim() && grade(value);
+
+  return (
+    <div className="space-y-8">
+      <Title poem={poem} prompt="First word is given — write the whole quote, then continue" />
+      <blockquote className={quoteCls}>{first} …</blockquote>
+      {!done && (
+        <form onSubmit={prevent(submit)} className="space-y-4">
+          <textarea
+            autoFocus
+            rows={4}
+            aria-label="The quote"
+            className={inputCls}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onKeyDown={onEnter(submit)}
+            {...plainTyping}
+          />
+          <Actions onGiveUp={() => grade("")} disabled={!value.trim()} />
+        </form>
+      )}
+    </div>
+  );
+}
+
 export function Question(props: Props) {
-  const Component = { match: Match, cloze: Cloze, half: Half, recall: Recall, firstword: FirstWord, letter: FirstLetter }[
-    props.card.mode
-  ];
+  const Component = {
+    match: Match,
+    cloze: Cloze,
+    half: Half,
+    recall: Recall,
+    firstword: FirstWord,
+    letter: FirstLetter,
+    runthrough: RunThrough,
+  }[props.card.mode];
   return <Component {...props} />;
 }

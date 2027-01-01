@@ -1,6 +1,6 @@
 import type { Poem, Quote } from "../lib/parser";
 
-export type QuestionMode = "match" | "cloze" | "half" | "recall" | "firstword" | "letter";
+export type QuestionMode = "match" | "cloze" | "half" | "recall" | "firstword" | "letter" | "runthrough";
 
 export interface Card {
   key: number;

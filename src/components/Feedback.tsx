@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Check, X } from "lucide-react";
-import { diffWords, segments } from "../lib/grading";
+import { diffWords, nearlySame, segments, wordDistance } from "../lib/grading";
 import type { RetypeItem, Review } from "./types";
 import { inputCls, labelCls, plainTyping, primaryBtn } from "./ui";
 
@@ -58,14 +58,27 @@ export function ReviewBlock({ review }: { review: Review }) {
     );
   }
 
-  const ok = diffWords(review.expected, review.typed).correct;
+  const ok = nearlySame(review.expected, review.typed);
+  const exact = diffWords(review.expected, review.typed).correct;
+  const near = ok && !exact;
   return (
     <div>
       {review.label && <div className={`${labelCls} mb-1`}>{review.label}</div>}
       {ok ? (
         <div className="flex items-start gap-3">
           <Check className="mt-2 shrink-0 text-emerald-600" size={20} aria-label="Correct" />
-          <p className="font-serif text-2xl leading-relaxed">{review.expected}</p>
+          <div>
+            {near ? (
+              <>
+                <Exact expected={review.expected} typed={review.typed} />
+                <p className={`${labelCls} mt-1`}>
+                  Accepted — {wordDistance(review.expected, review.typed)} word different
+                </p>
+              </>
+            ) : (
+              <p className="font-serif text-2xl leading-relaxed">{review.expected}</p>
+            )}
+          </div>
         </div>
       ) : (
         <div className="grid gap-px overflow-hidden rounded-md border border-neutral-300 bg-neutral-300 sm:grid-cols-2 dark:border-neutral-700 dark:bg-neutral-700">

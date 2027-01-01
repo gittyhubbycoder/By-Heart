@@ -93,6 +93,30 @@ export function diffWords(expected: string, typed: string): Diff {
   };
 }
 
+/**
+ * Word-level edit distance: one substitution (a misspelling), one dropped
+ * word or one extra word all count as a single difference.
+ */
+export function wordDistance(a: string, b: string): number {
+  const x = words(a).map(normWord);
+  const y = words(b).map(normWord);
+  const dp = Array.from({ length: x.length + 1 }, () => new Array<number>(y.length + 1).fill(0));
+  for (let i = 0; i <= x.length; i++) dp[i][0] = i;
+  for (let j = 0; j <= y.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= x.length; i++) {
+    for (let j = 1; j <= y.length; j++) {
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1));
+    }
+  }
+  return dp[x.length][y.length];
+}
+
+/**
+ * Correct if the answer is exact or differs by at most `max` words, so a
+ * single slip (typo, dropped or extra word) still counts.
+ */
+export const nearlySame = (a: string, b: string, max = 1) => wordDistance(a, b) <= max;
+
 /** Full name or surname is accepted. */
 export function poetMatches(poet: string, typed: string): boolean {
   if (sameText(poet, typed)) return true;
