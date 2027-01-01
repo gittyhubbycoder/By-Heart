@@ -20,6 +20,8 @@ export interface Card {
   /** multiple choice */
   titleOptions: string[];
   poetOptions: string[];
+  /** leading-words cue, extended until it uniquely identifies the quote in the deck */
+  cue: string;
 }
 
 export type Review =

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, SlidersHorizontal } from "lucide-react";
 import type { Poem } from "../lib/parser";
-import { sameText, words } from "../lib/grading";
+import { disambiguatedCue, sameText, words } from "../lib/grading";
 import { applyResults, MAX_LEVEL, pickNext, type Progress } from "../lib/srs";
 import type { Settings } from "../lib/storage";
 import { ModeSettings } from "./Controls";
@@ -89,6 +89,11 @@ function makeCard(
     poem,
     mode,
     blanks,
+    cue: disambiguatedCue(
+      quote.text,
+      deck.filter((d) => d.quote.id !== quote.id).map((d) => d.quote.text),
+      settings.cueWords,
+    ),
     titleOptions: options(poem.title, others.map((p) => p.title)),
     poetOptions: options(poem.poet, others.map((p) => p.poet)),
   };
